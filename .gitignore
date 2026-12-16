@@ -1,0 +1,4 @@
+dane/*
+!dane/.gitkeep
+__pycache__/
+*.pyc

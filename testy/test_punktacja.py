@@ -1,0 +1,67 @@
+"""Reguły punktacji: blokery mają łapać twarde wymagania, a nie wycinać dobrych ofert."""
+import unittest
+
+from radar.punktacja import ocen
+
+
+def oferta(**pola):
+    o = {"tor": "it", "zrodlo": "test", "tytul": "Junior Python Developer", "firma": "Firma",
+         "opis": "", "technologie": ["python"], "zdalnie": True, "placa_od": 8000, "placa_do": 11000}
+    o.update(pola)
+    return o
+
+
+def kody(o):
+    return [b.split(":")[0] for b in ocen(o)[2]]
+
+
+class TestBlokery(unittest.TestCase):
+    def test_angielski_b2_jako_wymog(self):
+        self.assertIn("angielski_b2", kody(oferta(opis="Wymagania: angielski na poziomie B2.")))
+        self.assertIn("angielski_b2", kody(oferta(opis="Swobodna komunikacja w języku angielskim (poziom min. B2)")))
+
+    def test_angielski_mile_widziany_nie_blokuje(self):
+        punkty_twardy = ocen(oferta())[0]
+        o = oferta(opis="Mile widziany angielski na poziomie B2.")
+        self.assertNotIn("angielski_b2", kody(o))
+        self.assertLess(ocen(o)[0], punkty_twardy)
+
+    def test_jezyk_z_pola_api(self):
+        o = oferta(jezyki=[{"code": "en", "level": "C1", "type": "MUST"}])
+        self.assertIn("angielski_b2", kody(o))
+
+    def test_lata_doswiadczenia(self):
+        self.assertIn("lata_komercyjne", kody(oferta(opis="3+ years of commercial experience")))
+
+    def test_rola_bez_programowania(self):
+        self.assertIn("nie_ta_rola", kody(oferta(tytul="Support Analyst")))
+        self.assertIn("nie_ta_rola", kody(oferta(tytul="Młodszy Specjalista ds. Helpdesk")))
+
+    def test_programowanie_w_tytule_wygrywa(self):
+        self.assertNotIn("nie_ta_rola", kody(oferta(tytul="Application Support Developer")))
+
+    def test_senior_w_tytule(self):
+        self.assertIn("senior", kody(oferta(tytul="Senior Python Developer")))
+
+    def test_widelki_ponizej_progu(self):
+        self.assertIn("widelki", kody(oferta(placa_od=3000, placa_do=4000)))
+
+    def test_stacjonarnie_poza_zasiegiem(self):
+        self.assertIn("geografia", kody(oferta(zdalnie=False, miasto="Gdańsk")))
+        self.assertNotIn("geografia", kody(oferta(zdalnie=False, miasto="Kraków")))
+
+
+class TestPunkty(unittest.TestCase):
+    def test_python_w_tytule_wyzej(self):
+        python = ocen(oferta(tytul="Junior Python Developer"))[0]
+        inny = ocen(oferta(tytul="Junior PHP Developer", technologie=["php"]))[0]
+        self.assertGreater(python, inny)
+
+    def test_widelki_mid_obnizaja(self):
+        junior = ocen(oferta())[0]
+        mid = ocen(oferta(placa_od=20000, placa_do=26000))[0]
+        self.assertLess(mid, junior)
+
+
+if __name__ == "__main__":
+    unittest.main()
