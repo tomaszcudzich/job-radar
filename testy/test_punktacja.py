@@ -26,6 +26,17 @@ class TestBlokery(unittest.TestCase):
         self.assertNotIn("angielski_b2", kody(o))
         self.assertLess(ocen(o)[0], punkty_twardy)
 
+    def test_dobry_angielski_bez_poziomu(self):
+        self.assertIn("angielski_b2", kody(oferta(opis="Good written and spoken English skills")))
+        self.assertIn("angielski_b2", kody(oferta(opis="Wymagania: dobra znajomość języka angielskiego")))
+
+    def test_naglowek_nice_to_have_po_wymogu_nie_zmiekcza(self):
+        o = oferta(opis="Good written and spoken English skills Nice to have: Docker, Kubernetes")
+        self.assertIn("angielski_b2", kody(o))
+        self.assertNotIn("angielski_b2", kody(oferta(opis="English B2 is a plus")))
+        # „is a plus" dotyczy francuskiego, nie angielskiego przed nim
+        self.assertIn("angielski_b2", kody(oferta(opis="Fluent in Polish and English; French is a plus")))
+
     def test_jezyk_z_pola_api(self):
         o = oferta(jezyki=[{"code": "en", "level": "C1", "type": "MUST"}])
         self.assertIn("angielski_b2", kody(o))
@@ -58,6 +69,17 @@ class TestBlokery(unittest.TestCase):
     def test_stacjonarnie_poza_zasiegiem(self):
         self.assertIn("geografia", kody(oferta(zdalnie=False, miasto="Gdańsk")))
         self.assertNotIn("geografia", kody(oferta(zdalnie=False, miasto="Kraków")))
+
+    def test_biuro_daleko_z_tresci(self):
+        opis = "Zapraszamy 2 dni w miesiącu do naszego łódzkiego biura."
+        self.assertIn("geografia", kody(oferta(zdalnie=False, miasto="Kraków", opis=opis)))
+        self.assertNotIn("geografia", kody(oferta(zdalnie=True, miasto="Kraków", opis=opis)))
+
+    def test_siedziba_i_biuro_w_zasiegu_nie_blokuja(self):
+        for opis in ("Pracodawca: Firma sp. z o.o. z siedzibą w Warszawie.",
+                     "registered office in Warsaw, ul. Grzybowska 87",
+                     "Biura w Krakowie i Warszawie, praca hybrydowa."):
+            self.assertNotIn("geografia", kody(oferta(zdalnie=False, miasto="Kraków", opis=opis)), opis)
 
 
 class TestPunkty(unittest.TestCase):

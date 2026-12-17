@@ -68,13 +68,13 @@ class TestWzorce(ZBaza):
         self.assertIn("s:java", nauczone)
 
     def test_firma_z_roznych_portali_to_jedna_firma(self):
-        baza.zapisz(self.db, [oferta(1, "Cloud Engineer", "Mindbox Sp. z o.o."),
-                              oferta(2, "FinOps Engineer", "MINDBOX"),
-                              oferta(3, "Data Platform Engineer", "Mindbox sp. z o.o."),
-                              oferta(4, "Backend Engineer", "Mindbox")])
+        baza.zapisz(self.db, [oferta(1, "Cloud Engineer", "Acme Sp. z o.o."),
+                              oferta(2, "FinOps Engineer", "ACME"),
+                              oferta(3, "Data Platform Engineer", "Acme sp. z o.o."),
+                              oferta(4, "Backend Engineer", "Acme")])
         for i in ("1", "2", "3"):
             self.odrzuc(i)
-        self.assertIn("f:mindbox", wzorce.naucz(self.db))
+        self.assertIn("f:acme", wzorce.naucz(self.db))
 
     def test_przywrocenie_zdejmuje_wzorzec_z_oferty(self):
         import aplikuj

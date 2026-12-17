@@ -12,7 +12,7 @@
   python3 aplikuj.py notatka <id> "treść"
   python3 aplikuj.py cofnij <id>       # pomyłkowo dodana dziś — kasuje wpis, oferta wraca
   python3 aplikuj.py wzorce            # czego radar nauczył się z odrzuconych
-  python3 aplikuj.py zapomnij <klucz>  # np. s:support albo f:mindbox
+  python3 aplikuj.py zapomnij <klucz>  # np. s:support albo f:acme
 """
 import sys, json, datetime
 from radar import baza, wzorce

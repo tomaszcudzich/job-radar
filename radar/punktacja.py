@@ -13,10 +13,24 @@ DOM = (49.7086, 20.4253) # Limanowa
 # Jeśli w pobliżu trafienia stoi któreś z tych słów, wymóg jest miękki
 MIEKKIE = re.compile(
     r"mile widzian|nice to have|atutem|będzie plusem|byłoby plusem|dodatkowym atutem"
-    r"|dodatkowo|opcjonalnie|nie jest wymagan|niekoniecznie", re.I)
+    r"|dodatkowo|opcjonalnie|nie jest wymagan|niekoniecznie"
+    r"|is a plus|would be a plus|is an advantage|is an asset", re.I)
+# Nagłówek sekcji wymagań między „mile widziane" a trafieniem znaczy, że to już twardy wymóg.
+TWARDE = re.compile(r"wymagani|wymagan[ey]|oczekujemy|requirements|must.have|we expect|you have", re.I)
+# Te zwroty dotyczą tego, co stoi PRZED nimi: „French is a plus" po angielskim nie zmiękcza angielskiego.
+WSTECZ = re.compile(r"atutem|będzie plusem|byłoby plusem|is a plus|would be a plus|is an advantage|is an asset", re.I)
 
-def _miekki(tekst, poz, okno=120):
-    return bool(MIEKKIE.search(tekst[max(0, poz - okno): poz + okno]))
+def _miekki(tekst, start, koniec, okno=120):
+    """Miękki, gdy przed trafieniem stoi „mile widziane" (bez późniejszego nagłówka
+    wymagań) albo w tym samym punkcie po nim „jest plusem". „Nice to have:" z dwukropkiem
+    PO wymogu otwiera już następną sekcję — tak „Good English … Nice to have: …"
+    (17.12) przechodził jako miękki."""
+    przed = tekst[max(0, start - okno): start]
+    trafienia = [m for m in MIEKKIE.finditer(przed) if not WSTECZ.fullmatch(m.group(0))]
+    if trafienia and not TWARDE.search(przed[trafienia[-1].end():]):
+        return True
+    po = re.split(r"[.;,•|\n]", tekst[koniec: koniec + 40], maxsplit=1)[0]
+    return any(not po[m.end():].lstrip().startswith(":") for m in MIEKKIE.finditer(po))
 
 # ── BLOKERY ──────────────────────────────────────────────────────────────────
 BLOKERY_IT = [
@@ -30,8 +44,14 @@ BLOKERY_IT = [
         r"|angielsk\w*\s*\(?\s*(?:na\s+)?(?:poziom\w*\s*)?(?:min\.?|minimum|co najmniej)?\s*(?:b2|c1|c2)\b"
         r"|(?:biegł|płynn|swobodn)\w*\s+(?:komunikacj|porozumiewa)\w*\s+(?:się\s+)?(?:w\s+)?(?:języku\s+)?angielsk"
         r"|\benglish\b[^.;)]{0,40}\b(?:b2|c1|c2|fluent|proficient|advanced)\b"
-        r"|\b(?:fluent|proficient|advanced)\b[^.;(]{0,25}\benglish\b", re.I),
-     "angielski B2+ jako wymóg"),
+        r"|\b(?:fluent|proficient|advanced)\b[^.;(]{0,25}\benglish\b"
+        # Bez poziomu w literach, a przy A2 to ten sam próg: „Good written and spoken
+        # English skills" (17.12), „dobra znajomość języka angielskiego".
+        r"|\b(?:very\s+)?(?:good|strong|excellent)\s+(?:(?:written|spoken|verbal)\s+(?:and|&)\s+"
+        r"(?:written|spoken|verbal)\s+)?(?:(?:command|knowledge|level)\s+of\s+(?:the\s+)?)?english\b"
+        r"|(?:bardzo\s+)?dobr\w*\s+(?:znajomoś\w+\s+)?(?:języka\s+)?angielsk"
+        r"|angielsk\w*\s+(?:na\s+)?(?:poziomie\s+)?(?:bardzo\s+)?dobry\w*", re.I),
+     "angielski B2+ albo „dobry” jako wymóg"),
     ("inny_jezyk", re.compile(
         r"(niemieck|francusk|niderlandzk|hiszpańsk|włosk)\w*\s+(?:na poziomie\s*)?(?:b1|b2|c1)"
         r"|\bwith\s+(german|french|dutch|spanish|italian)\b"
@@ -68,6 +88,10 @@ MINUSY_IT = [
     (-15, re.compile(r"\bexpert\b|ekspercka znajomoś|samodzieln\w+ prowadzeni\w+ projekt"
                      r"|mentoring|prowadzenie zespo[łl]", re.I),
      "zakres ekspercki lub prowadzenie innych"),
+    # „Komunikatywny" to zwykle B1 — przy A2 na granicy, więc niżej w rankingu, nie bloker.
+    (-15, re.compile(r"komunikatywn\w*\s+(?:znajomoś\w+\s+)?(?:języka\s+)?angielsk"
+                     r"|angielsk\w*\s+(?:na\s+)?(?:poziomie\s+)?komunikatywn|communicative\s+english", re.I),
+     "angielski komunikatywny — przy A2 na granicy"),
 ]
 
 # ── SYGNAŁY POZYTYWNE ────────────────────────────────────────────────────────
@@ -109,6 +133,33 @@ W_ZASIEGU = re.compile(
     r"|wieliczka|my[śs]lenice|dobczyce|tarn[óo]w|gorlice|rabka|zakopane|wadowice"
     r"|skawina|chrzan[óo]w|o[śs]wi[ęe]cim|andrych[óo]w|sucha beskidzka|maków"
     r"|remote|zdaln", re.I)
+
+# Biuro poza zasięgiem, o którym mówi dopiero treść ogłoszenia: portal podał
+# Kraków, a ogłoszenie zapraszało „2 dni w miesiącu do naszego łódzkiego biura" (17.12).
+# Miasto liczy się tylko obok słowa „biuro" — nie „siedziba" ani „registered office",
+# bo to adres spółki z klauzuli RODO, nie miejsce pracy. Jeśli obok któregoś biura stoi miasto
+# w zasięgu albo praca zdalna, oferta zostaje.
+BIURO = re.compile(r"biur\w*|oddzia[łl]\w*|(?<!ms )(?<!microsoft )(?<!registered )\boffice\b(?!\s*365)", re.I)
+MIASTA_DALEKO = [(nazwa, re.compile(wzor, re.I)) for nazwa, wzor in [
+    ("Warszawa", r"\bwarszaw|\bwarsaw"), ("Łódź", r"\błód[źz]|\błodz|\blodz"),
+    ("Wrocław", r"\bwrocław|\bwroclaw"), ("Poznań", r"\bpozna[ńn]"),
+    ("Trójmiasto", r"\bgda[ńn]sk|\bgdyni|\bsopot|\btrójmiast"),
+    ("Katowice", r"\bkatowic|\bgliwic|\bsosnow"), ("Lublin", r"\blublin|\blubelsk"),
+    ("Rzeszów", r"\brzesz[óo]w"), ("Białystok", r"\bbiałyst|\bbiałost|\bbialyst"),
+    ("Szczecin", r"\bszczeci"), ("Bydgoszcz", r"\bbydgos"), ("Toruń", r"\btoru[ńn]"),
+    ("Olsztyn", r"\bolsztyn"), ("Kielce", r"\bkielc|\bkielec"), ("Opole", r"\bopol[eua]\b|\bopolsk"),
+    ("Częstochowa", r"\bczęstochow"), ("Radom", r"\bradom"), ("Bielsko-Biała", r"\bbielsk"),
+]]
+
+
+def _biuro_daleko(tekst):
+    """Miasto biura spoza zasięgu z treści ogłoszenia albo None."""
+    daleko, blisko = [], False
+    for m in BIURO.finditer(tekst or ""):
+        okno = tekst[max(0, m.start() - 45): m.end() + 45]
+        blisko = blisko or bool(W_ZASIEGU.search(okno))
+        daleko += [nazwa for nazwa, wzor in MIASTA_DALEKO if wzor.search(okno)]
+    return None if blisko or not daleko else daleko[0]
 
 
 def _km(lat, lon):
@@ -207,7 +258,7 @@ def ocen(oferta):
         m = wzor.search(tekst)
         if not m:
             continue
-        if _miekki(tekst, m.start()):
+        if _miekki(tekst, m.start(), m.end()):
             punkty -= 10
             powody.append((-10, f"{opis} (miękki wymóg)"))
         else:
@@ -256,9 +307,13 @@ def ocen(oferta):
     if km is None and oferta.get("lat"):
         km = _km(oferta.get("lat"), oferta.get("lon"))
         oferta["km"] = km
+    biuro = None if oferta.get("zdalnie") else _biuro_daleko(
+        f"{oferta.get('opis') or ''} {oferta.get('wymagania') or ''}")
     if oferta.get("zdalnie"):
         punkty += 20
         powody.append((20, "praca zdalna"))
+    elif biuro:
+        blokery.append(f"geografia: biuro — {biuro} (z treści ogłoszenia)")
     elif km is not None:
         if km <= 40:
             punkty += 20; powody.append((20, f"dojazd {km} km"))
