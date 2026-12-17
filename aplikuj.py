@@ -21,7 +21,7 @@ from raport import wyslane_w_tygodniu, CEL_TYGODNIOWY
 
 STATUSY = ["wyslana", "brak_odpowiedzi", "odpowiedz", "rozmowa", "zadanie", "oferta", "odrzucona", "wycofana"]
 PONOWIC_PO = {"wyslana": 7, "odpowiedz": 3, "rozmowa": 3, "zadanie": 1, "brak_odpowiedzi": 14}
-CV_AKTUALNE = "2026-12"   # wariant CV zapisywany przy każdej aplikacji
+CV_AKTUALNE = "2026-12-python"   # wariant CV zapisywany przy każdej aplikacji
 
 def _dni(n):
     return (datetime.date.today() + datetime.timedelta(days=n)).isoformat()

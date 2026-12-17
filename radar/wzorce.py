@@ -28,7 +28,8 @@ praca pracy stanowisko krakow warszawa polska poland pl en""".split())
 # odrzucony „Junior Java Developer” nie może ukryć wszystkich ofert z „developer”.
 CHRONIONE = set("""python django fastapi flask developer developerka programista programistka
 programmer deweloper engineer inzynier software oprogramowania backend back end fullstack full
-stack web aplikacji aplikacje systemow api data ai ml automation automatyzacji""".split())
+stack web aplikacji aplikacje systemow api data ai ml automation automatyzacji automatyzacja
+llm genai agentic""".split())
 
 
 def _bez_ogonkow(t):

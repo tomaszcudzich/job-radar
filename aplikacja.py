@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import aplikuj
 from radar import baza, szanse, wzorce
 from radar.baza import AKTYWNE
-from radar.punktacja import MINUSY_IT, PYTHON_TYTUL
+from radar.punktacja import MINUSY_IT, PYTHON_TYTUL, rola_ai
 from raport import wyslane_w_tygodniu, CEL_TYGODNIOWY
 
 PORT = 8765
@@ -186,16 +186,21 @@ def widok_oferty(db):
     # oferta zebrała więcej punktów z pozostałych reguł.
     pythonowe = [o for o in rows if o not in znikome and (
         PYTHON_TYTUL.search(o["tytul"] or "") or "python" in (o["technologie"] or "").lower())]
-    najpierw = [o for o in rows if (o["szansa"] or 0) >= 3 and o not in pythonowe]
-    reszta = [o for o in rows if o not in pythonowe and o not in najpierw and o not in znikome]
+    # Zaraz za nim AI i automatyzacja (17.12) — tam liczą się działające projekty.
+    z_ai = [o for o in rows if o not in znikome and o not in pythonowe and rola_ai(o["tytul"])]
+    najpierw = [o for o in rows if (o["szansa"] or 0) >= 3 and o not in pythonowe and o not in z_ai]
+    reszta = [o for o in rows if o not in pythonowe and o not in z_ai and o not in najpierw and o not in znikome]
     karty = lambda lista: "".join(_karta_oferty(o, "oferty", firmy) for o in lista)
     wynik = ""
     if pythonowe:
         wynik += '<h2 class="sekcja">Python — docelowy kierunek</h2>' + karty(pythonowe)
+    if z_ai:
+        wynik += '<h2 class="sekcja">AI i automatyzacja</h2>' + karty(z_ai)
     if najpierw:
         wynik += '<h2 class="sekcja">Aplikuj najpierw</h2>' + karty(najpierw)
     if reszta:
-        wynik += f'<h2 class="sekcja">{"Pozostałe" if najpierw or pythonowe else "Do przejrzenia"}</h2>' + karty(reszta)
+        wynik += (f'<h2 class="sekcja">{"Pozostałe" if najpierw or pythonowe or z_ai else "Do przejrzenia"}</h2>'
+                  + karty(reszta))
     if znikome:
         wynik += (f'<details class="znikome"><summary class="sekcja">Znikoma szansa — {len(znikome)} '
                   f'<span>pokaż</span></summary>{karty(znikome)}</details>')

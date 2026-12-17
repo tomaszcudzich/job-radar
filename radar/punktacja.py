@@ -148,6 +148,27 @@ NIE_BUDOWANIE = re.compile(r"support|help\s?desk|service\s?desk|hotline|\bsoc\b|
                            r"|teacher|tutor|specjalist\w* ds|informatyk śledcz|installation|asystent|assistant"
                            r"|wsparci|rekrut|recruit|sprzeda|\bsales\b|infrastruktur|endpoint|technik", re.I)
 PYTHON_TYTUL = re.compile(r"\bpython\b|django|fastapi|flask", re.I)
+# Drugi kierunek (17.12): budowanie z AI i automatyzacja procesów w firmie. Tu rekrutacja
+# częściej stoi na projektach niż na quizie ze składni, a doświadczenie z biznesu się liczy.
+# Bez automatyzacji testów i marketingu — to QA i konfiguracja narzędzi, nie budowanie.
+AI_TYTUL = re.compile(r"\bai\b|\bgenai\b|\bllm|sztucznej inteligencji|\bagentic|automat(?:ion|i[sz]ation)"
+                      r"|automatyzac|\bn8n\b|low.?code|no.?code|power (?:platform|apps|automate)|\brpa\b"
+                      r"|forward deployed", re.I)
+NIE_AI = re.compile(r"\btest|\bqa\b|marketing", re.I)
+
+
+def rola_ai(tytul):
+    tytul = tytul or ""
+    return bool(AI_TYTUL.search(tytul)) and not NIE_AI.search(tytul)
+
+
+def _nie_buduje(tytul):
+    """„Specjalista ds. AI” to w ogłoszeniach zwykle wdrażanie narzędzi AI w firmie, więc
+    zostaje. „AI Consultant” i „AI Project Manager” odpadają jak każdy konsultant i PM."""
+    trafienia = [m.group(0).lower() for m in NIE_BUDOWANIE.finditer(tytul)]
+    if not trafienia or ROLA_DEV.search(tytul):
+        return False
+    return not (rola_ai(tytul) and all(t.startswith("specjalist") for t in trafienia))
 
 # Obcy stack: jeśli w technologiach nie ma nic z jego warsztatu, a są technologie
 # z zupełnie innego świata, to nie jest oferta dla niego.
@@ -176,7 +197,7 @@ def ocen(oferta):
         tech = " ".join(oferta.get("technologie") or []) + " " + (oferta.get("tytul") or "")
         if OBCY_STACK.search(tech) and not JEGO_STACK.search(tech):
             blokery.append("obcy_stack: technologie spoza jego warsztatu")
-        if NIE_BUDOWANIE.search(oferta.get("tytul") or "") and not ROLA_DEV.search(oferta.get("tytul") or ""):
+        if _nie_buduje(oferta.get("tytul") or ""):
             blokery.append("nie_ta_rola: rola bez budowania systemów i aplikacji")
         kat = (oferta.get("technologie") or [""])[0] if oferta.get("zrodlo") == "nofluffjobs" else ""
         if kat in NIE_IT_NOFLUFF:
@@ -220,6 +241,9 @@ def ocen(oferta):
     if tor == "it" and PYTHON_TYTUL.search(oferta.get("tytul") or ""):
         punkty += 30
         powody.append((30, "Python w tytule — docelowy kierunek"))
+    if tor == "it" and rola_ai(oferta.get("tytul")):
+        punkty += 20
+        powody.append((20, "AI lub automatyzacja w tytule — budowanie z AI"))
 
     if tor == "it":
         for waga, wzor, opis in MINUSY_IT:

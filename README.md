@@ -103,8 +103,8 @@ launchd/             harmonogram na macOS
 
 ## Uwagi
 
-Reguły punktacji są pisane pod mój profil: junior, Python i aplikacje webowe, Kraków albo
-praca zdalna. To narzędzie, nie biblioteka do ponownego użycia.
+Reguły punktacji są pisane pod mój profil: junior, Python, aplikacje webowe oraz AI
+i automatyzacja, Kraków albo praca zdalna. To narzędzie, nie biblioteka do ponownego użycia.
 
 Radar pobiera publicznie dostępne strony i API, z przerwami między zapytaniami.
 

@@ -21,7 +21,7 @@ from .baza import AKTYWNE
 # Ręcznie: python3 -m radar.szanse
 WLACZONE = False
 
-CV = pathlib.Path.home() / "projekty" / "cv" / "cv-zrodlo-2026-12.html"
+CV = pathlib.Path.home() / "projekty" / "cv" / "cv-zrodlo-2026-12-python.html"
 MODEL = "claude-opus-5-5"
 NA_RAZ = 6           # ofert w jednym wywołaniu
 LIMIT = 60           # ofert na przebieg — z zapasem na dzień z wysypem ogłoszeń
